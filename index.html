@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Winter Break+</title>
+<style>
+:root {
+  --paper: #f9f5e9;
+  --white: #fffdf7;
+  --ink: #25243c;
+  --muted: #55536a;
+  --blue: #28269a;
+  --orange: #ffbf68;
+  --line: #d7cfc2;
+  --green: #e8f1da;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); font: 1rem/1.55 system-ui, sans-serif; }
+button { font: inherit; font-weight: 700; cursor: pointer; border: 1px solid var(--blue); border-radius: .55rem; padding: .65rem .95rem; color: var(--blue); background: var(--white); }
+button:hover { background: #ecebff; }
+button:focus-visible { outline: 3px solid #854500; outline-offset: 4px; }
+button:disabled { opacity: .65; cursor: default; }
+.primary { background: var(--blue); color: white; }
+.primary:hover { background: #3936b4; }
+.end { background: transparent; }
+header { background: var(--blue); color: white; }
+.bar, main { max-width: 70rem; padding-inline: clamp(1rem, 4vw, 3rem); margin-inline: auto; }
+.bar { min-height: 4.3rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; padding-block: .55rem; }
+.brand { font: 700 clamp(1.15rem, 4vw, 1.55rem)/1 Georgia, serif; }
+.brand span { color: var(--orange); }
+.bar button { color: white; border-color: #a6a4df; }
+.bar button:hover { background: #3936b4; }
+main { margin-block: clamp(1rem, 5vw, 3.4rem); }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, .45fr); gap: clamp(1rem, 3vw, 2rem); align-items: start; }
+.panel, aside { background: var(--white); border: 1px solid var(--line); border-radius: .8rem; }
+.panel { overflow: hidden; }
+.content { padding: clamp(1.15rem, 4vw, 2.65rem); }
+.hero { background: var(--orange); border-bottom: 1px solid var(--line); }
+.tag { font: 700 .77rem/1.4 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); margin: 0 0 .65rem; }
+h1, h2 { font-family: Georgia, serif; letter-spacing: -.035em; line-height: 1.03; margin: 0 0 1rem; overflow-wrap: anywhere; }
+h1 { font-size: clamp(2.7rem, 8vw, 5.7rem); color: var(--blue); }
+h2 { font-size: clamp(1.8rem, 4.7vw, 3rem); }
+h3 { font-size: 1.1rem; margin: 0 0 .45rem; }
+p { margin: 0 0 .85rem; }
+p:last-child { margin-bottom: 0; }
+.story { font: clamp(1.15rem, 2.5vw, 1.5rem)/1.48 Georgia, serif; max-width: 42ch; }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; margin-top: 1.35rem; }
+aside { padding: 1.25rem; }
+aside dl { margin: 0; }
+aside dl div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; border-top: 1px solid var(--line); padding-block: .45rem; }
+dd { margin: 0; font-weight: 800; color: var(--blue); text-align: right; }
+.note { color: var(--muted); font-size: .88rem; }
+.callout { border: 1px solid var(--line); background: var(--paper); border-radius: .55rem; padding: .85rem 1rem; margin-top: 1rem; }
+.ad { background: var(--green); }
+progress { width: 100%; height: .9rem; accent-color: var(--blue); }
+.reveal { list-style: none; padding: 0; margin: 1.15rem 0 0; }
+.reveal li { border-top: 1px solid var(--line); padding: .8rem 0; }
+.reveal strong { color: var(--blue); }
+[hidden] { display: none !important; }
+@media (max-width: 680px) { .layout { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Winter Break<span>+</span></div>
+    <button class="end" id="finish" hidden>End &amp; see results</button>
+  </div>
+</header>
+<main class="layout">
+  <section class="panel" id="game" aria-label="Winter Break Plus game"></section>
+  <aside>
+    <p class="tag">Your session</p>
+    <dl>
+      <div><dt>Pages opened</dt><dd id="pages">0</dd></div>
+      <div><dt>Sponsor ads shown</dt><dd id="ads">0</dd></div>
+      <div><dt>Simulated days visited</dt><dd id="days">0</dd></div>
+    </dl>
+    <p class="note">Classroom simulation. Ads, rewards, and purchases are pretend.</p>
+  </aside>
+</main>
+<script>
+'use strict';
+
+const game = document.querySelector('#game');
+const finish = document.querySelector('#finish');
+let session;
+let timeout;
+
+const techniques = [
+  ['Autoplay', 'Starting the next chapter by default can keep someone around for another ad.'],
+  ['Slideshow', 'Putting each reveal on its own page creates more places to show sponsored content.'],
+  ['Battle pass', 'A reward just within reach can prompt one more round. Offering a paid shortcut gives the platform another way to earn money.'],
+  ['Rewarded ad', 'An extra life gives the player a reason to choose an ad. The advertiser pays for the chance to reach them.'],
+  ['Streak', 'The fear of losing progress can bring a player back tomorrow, creating another chance to show an ad.'],
+  ['Notification', 'A vague alert can interrupt something else and bring a player back to an ad or a shop.']
+];
+
+function reset() {
+  session = { pages: 0, ads: 0, days: 0, purchases: 0, returned: false, events: {} };
+  screen('Start', 'Winter Break+', `
+    <p class="story">The story of the most amazing winter break anyone has ever had.</p>
+    <div class="controls"><button class="primary" data-action="start">Start episode one</button></div>`,
+    { hero: true, focus: false });
+}
+
+function screen(label, title, content, { hero = false, focus = true } = {}) {
+  clearTimeout(timeout);
+  finish.hidden = label === 'Start' || label === 'Your results';
+  for (const key of ['pages', 'ads', 'days']) document.getElementById(key).textContent = session[key];
+  const heading = hero ? 'h1' : 'h2';
+  game.innerHTML = `
+    <div class="content ${hero ? 'hero' : ''}">
+      ${label === 'Start' ? '' : '<p class="tag">' + label + '</p>'}
+      <${heading} tabindex="-1" id="screen-title">${title}</${heading}>
+      ${content}
+    </div>`;
+  if (focus) document.querySelector('#screen-title').focus();
+}
+
+function note(technique, detail) {
+  session.events[technique] = detail;
+}
+
+function chapterOne() {
+  session.days = 1;
+  session.pages++;
+  screen('Episode one', 'The package', `
+    <p class="story">On the first morning of winter break, I made toast. I ate it sitting down, which felt like a vacation by itself.</p>
+    <p class="story">At 10:14 the doorbell rang. There was a package on the porch. I hadn’t ordered anything. I looked at the label. Then I realized what had happened.</p>
+    <div class="controls"><button class="primary" data-action="chapter-end">Finish episode</button></div>`);
+}
+
+function autoplay() {
+  note('Autoplay', 'You reached the end of the first episode.');
+  screen('Up next', 'The big reveal', `
+    <p role="status">Next episode starts in <strong id="countdown">6</strong> seconds.</p>
+    <div class="controls"><button data-action="pause">Cancel autoplay</button></div>`);
+  let seconds = 6;
+  function tick() {
+    seconds--;
+    if (seconds === 0) {
+      note('Autoplay', 'The next episode opened without another click.');
+      groceries();
+      return;
+    }
+    document.querySelector('#countdown').textContent = seconds;
+    timeout = setTimeout(tick, 1000);
+  }
+  timeout = setTimeout(tick, 1000);
+}
+
+function groceries() {
+  session.pages++;
+  note('Slideshow', 'You opened the first grocery page.');
+  screen('Groceries · 1 of 2', 'An unexpected delivery', `
+    <p class="story">My husband had ordered socks.</p>
+    <p class="story">I put them by the stairs and went to the grocery store. I got the milk. I got the eggs. But when I reached the banana display, I stopped in my tracks.</p>
+    <div class="controls"><button class="primary" data-action="bananas">Next page</button></div>`);
+}
+
+function sponsor(title, copy) {
+  session.ads++;
+  return `<div class="callout ad"><p class="tag">Pretend sponsor</p><p><strong>${title}</strong> ${copy}</p></div>`;
+}
+
+function bananas() {
+  session.pages++;
+  note('Slideshow', 'You opened another page and saw its sponsor ad.');
+  screen('Groceries · 2 of 2', 'The bananas', `
+    <p class="story">They were on the other side of the table. I walked around the table and bought four.</p>
+    ${sponsor('Ordinary Socks.', 'There are six in the bag.')}
+    <div class="controls"><button class="primary" data-action="pass">Continue</button></div>`);
+}
+
+function pass() {
+  note('Battle pass', 'You saw a reward that was just 10 XP away.');
+  screen('Winter Break Battle Pass', 'Legendary Slippers', `
+    <p>You’re <strong>10 XP</strong> away from unlocking your slippers. Play a round of Sock Sort or buy the last 10 XP for 50 demo coins.</p>
+    <progress value="90" max="100" aria-label="90 out of 100 experience points"></progress>
+    <p class="note">90 / 100 XP · Demo balance 50 coins</p>
+    <div class="controls">
+      <button class="primary" data-action="life">Play Sock Sort</button>
+      <button data-action="buy">Buy 10 XP · 50 demo coins</button>
+      <button data-action="skip-pass">Skip reward</button>
+    </div>`);
+}
+
+function offerLife() {
+  note('Battle pass', 'You chose to play another round for XP.');
+  note('Rewarded ad', 'The game offered a sponsor ad in exchange for a life.');
+  screen('Sock Sort', 'You’re out of lives', `
+    <p>Watch a sponsor ad to get one more life and play for the last 10 XP.</p>
+    <div class="controls">
+      <button class="primary" data-action="watch">Watch ad for one life</button>
+      <button data-action="skip-life">Skip Sock Sort</button>
+    </div>`);
+}
+
+function watchAd() {
+  note('Rewarded ad', 'You chose to see a sponsor ad and got one life.');
+  screen('Reward granted', 'One life added', `
+    ${sponsor('Banana Case.', 'Holds one banana. Banana sold separately.')}
+    <div class="controls"><button class="primary" data-action="sort">Play now</button></div>`);
+}
+
+function sort() {
+  screen('Sock Sort', 'Pick the matching sock', `
+    <p>Your sock is <strong>blue with white stripes</strong>. You have one guess.</p>
+    <div class="controls">
+      <button data-action="mismatch">Blue with white dots</button>
+      <button data-action="match">Blue with white stripes</button>
+      <button data-action="mismatch">Green with white stripes</button>
+    </div>`);
+}
+
+function streak(message) {
+  note('Streak', 'You got a reminder to visit again to keep a pretend streak.');
+  screen('Day one', 'Keep your streak?', `
+    <p>${message}</p>
+    <div class="callout"><strong>6-day streak</strong><br>Check in tomorrow to make it seven.</div>
+    <div class="controls">
+      <button class="primary" data-action="check-in">Jump to tomorrow &amp; check in</button>
+      <button data-action="skip-streak">Let it expire</button>
+    </div>`);
+}
+
+function home() {
+  const update = session.days === 2
+    ? 'Something happened to the tape.'
+    : 'Something was found at the bottom of the drawer.';
+  screen('Simulated home screen', 'You closed the app', `
+    <p>Time to do something else.</p>
+    <div id="alert" hidden class="callout">
+      <p class="tag">Winter Break+ notification</p>
+      <p><strong>You missed an update.</strong> ${update}</p>
+      <div class="controls"><button class="primary" data-action="tap">Tap to see</button></div>
+    </div>
+    <div class="controls"><button data-action="results">Stay off the app</button></div>`);
+  timeout = setTimeout(() => {
+    note('Notification', 'A vague notification popped up after you left.');
+    const alert = document.querySelector('#alert');
+    alert.hidden = false;
+  }, 2600);
+}
+
+function finale(fromNotification) {
+  const tapeSequel = fromNotification && session.days === 2;
+  session.pages++;
+  if (fromNotification) {
+    note('Notification', 'The alert brought you back to a page with a sponsor ad.');
+  } else {
+    session.days = 2;
+    note('Streak', 'You returned for a simulated second day and saw a sponsor ad.');
+  }
+  const story = tapeSequel
+    ? `<p class="story">Two days later, my husband asked where the tape was. I said, “In the tape drawer.” He opened the drawer.</p>
+       <p class="story"><strong>It was still there.</strong></p>`
+    : `<p class="story">I found three pens, a rubber band, and a key nobody could identify. Then, under a pile of takeout menus, I found the thing I’d been looking for since October.</p>
+       <p class="story"><strong>It was the tape.</strong> I moved it to the front of the tape drawer.</p>`;
+  screen(fromNotification ? 'App reopened' : 'Day two · 7-day streak', tapeSequel ? 'The tape update' : 'At the bottom of the drawer', `
+    ${story}
+    ${sponsor('Clear Tape.', 'Now in clear.')}
+    <div class="controls">
+      ${fromNotification ? '' : '<button class="primary" data-action="home">Close the app</button>'}
+      <button class="${fromNotification ? 'primary' : ''}" data-action="results">See results</button>
+    </div>`);
+}
+
+function results() {
+  const decisions = techniques.map(([name, explanation]) => `
+    <li><strong>${name}</strong><br>
+    <span class="note">${session.events[name] || 'You didn’t reach this feature.'}</span><br>
+    ${explanation}</li>`).join('');
+  screen('Your results', 'Who got what?', `
+    <p>You saw <strong>${session.ads}</strong> sponsor ads and made <strong>${session.purchases}</strong> pretend purchases. In this simulation, each ad shown earns the platform 10¢ and each purchase earns 50¢.</p>
+    <div class="callout"><strong>Platform’s pretend earnings · $${((session.ads * 10 + session.purchases * 50) / 100).toFixed(2)}</strong></div>
+    <ul class="reveal">${decisions}</ul>
+    <p><strong>Discuss.</strong> When did you keep going? What did you get out of it? What did the platform get?</p>
+    <div class="controls"><button class="primary" data-action="restart">Play again</button></div>`);
+}
+
+const actions = {
+  start: chapterOne,
+  'chapter-end': autoplay,
+  pause() {
+    note('Autoplay', 'You canceled the countdown before the next episode opened.');
+    screen('Autoplay canceled', 'Your call', `
+      <p>The next episode is ready when you choose it.</p>
+      <div class="controls">
+        <button class="primary" data-action="groceries">Play next episode</button>
+        <button data-action="results">Stop here</button>
+      </div>`);
+  },
+  groceries,
+  bananas,
+  pass,
+  life: offerLife,
+  buy() {
+    session.purchases++;
+    note('Battle pass', 'You spent 50 demo coins on the last 10 XP.');
+    streak('Legendary Slippers unlocked.');
+  },
+  'skip-pass'() {
+    note('Battle pass', 'You skipped the reward.');
+    streak('You moved on from the Battle Pass.');
+  },
+  watch: watchAd,
+  'skip-life'() {
+    note('Rewarded ad', 'You declined the ad and left Sock Sort.');
+    streak('You moved on from Sock Sort.');
+  },
+  sort,
+  match: () => streak('Match! You earned 10 XP and unlocked Legendary Slippers.'),
+  mismatch: () => streak('Those socks didn’t match. Your last life is gone.'),
+  'check-in': () => finale(false),
+  'skip-streak'() {
+    note('Streak', 'You let the pretend streak expire.');
+    home();
+  },
+  home,
+  tap() {
+    if (session.returned) return;
+    session.returned = true;
+    finale(true);
+  },
+  results,
+  restart() {
+    reset();
+    game.querySelector('button').focus();
+  }
+};
+
+game.addEventListener('click', event => {
+  const button = event.target.closest('button[data-action]');
+  if (button) actions[button.dataset.action]();
+});
+finish.addEventListener('click', results);
+reset();
+</script>
+</body>
+</html>
